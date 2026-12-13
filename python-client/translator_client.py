@@ -25,8 +25,11 @@ class TranslatorClient:
         if response.status_code == 401:
             raise TranslatorError("Wrong username or password.")
 
-        data = response.json()
         if not response.ok:
-            raise TranslatorError(data["error"])
+            try:
+                message = response.json()["error"]
+            except (ValueError, KeyError):  # the error is not a JSON {"error": "..."}
+                message = f"HTTP error: {response.status_code}"
+            raise TranslatorError(message)
 
-        return data["translation"]
+        return response.json()["translation"]
