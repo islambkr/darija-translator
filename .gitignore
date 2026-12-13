@@ -1,0 +1,17 @@
+# Java
+target/
+**/.mvn/wrapper/maven-wrapper.jar
+
+# JavaScript
+node_modules/
+.expo/
+
+# Python
+.venv/
+__pycache__/
+
+# IDE and system files
+.idea/
+*.iml
+.vscode/
+.DS_Store

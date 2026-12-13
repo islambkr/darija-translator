@@ -1,0 +1,52 @@
+@startuml deployment-diagram
+!pragma layout smetana
+left to right direction
+title Darija Translator - Deployment Diagram
+skinparam shadowing false
+skinparam node {
+  BackgroundColor #F4F6FB
+  BorderColor #1F2A44
+}
+skinparam artifact {
+  BackgroundColor #FFFFFF
+}
+skinparam component {
+  BackgroundColor #FFFFFF
+}
+
+node "Client computer\n<<device>>" as pc {
+  node "Google Chrome\n<<execution environment>>" as chrome {
+    artifact "chrome-extension" as extension
+  }
+  node "PHP web server (port 8000)\n<<execution environment>>" as phpServer {
+    artifact "php-client" as php
+  }
+  node "Python 3\n<<execution environment>>" as pythonEnv {
+    artifact "python-client" as python
+  }
+}
+
+node "Smartphone\n<<device>>" as phone {
+  node "Expo Go\n<<execution environment>>" as expo {
+    artifact "mobile-client" as mobile
+  }
+}
+
+node "Server machine\n<<device>>" as server {
+  node "WildFly 35 on JVM 21+ (port 8080)\n<<execution environment>>" as wildfly {
+    artifact "translator-rest-service.war" as war
+  }
+  node "Ollama (port 11434)\n<<execution environment>>" as ollama {
+    artifact "gemma4 (local LLM)" as gemma
+  }
+}
+
+node "Google Cloud\n<<device>>" as google {
+  component "Gemini API (LLM)" as gemini
+}
+
+pc -- war : <<HTTP>>\nbasic authentication
+phone -- war : <<HTTP>>\nbasic authentication
+war -- gemma : <<HTTP>>
+war -- gemini : <<HTTPS>>
+@enduml

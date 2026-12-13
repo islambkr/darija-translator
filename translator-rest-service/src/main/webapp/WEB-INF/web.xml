@@ -1,0 +1,30 @@
+<web-app version="6.0"
+	xmlns="https://jakarta.ee/xml/ns/jakartaee"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd">
+	<welcome-file-list>
+		<welcome-file>index.html</welcome-file>
+	</welcome-file-list>
+
+	<!-- Only users who have the role "user" can call the REST services -->
+	<security-constraint>
+		<web-resource-collection>
+			<web-resource-name>Protected REST Services</web-resource-name>
+			<url-pattern>/restapi/*</url-pattern>
+			<!-- CORS preflight requests (OPTIONS) are sent by the browser without credentials -->
+			<http-method-omission>OPTIONS</http-method-omission>
+		</web-resource-collection>
+		<auth-constraint>
+			<role-name>user</role-name>
+		</auth-constraint>
+	</security-constraint>
+
+	<login-config>
+		<auth-method>BASIC</auth-method>
+		<realm-name>ApplicationRealm</realm-name>
+	</login-config>
+
+	<security-role>
+		<role-name>user</role-name>
+	</security-role>
+</web-app>

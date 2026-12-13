@@ -1,0 +1,26 @@
+@startuml use-case-diagram
+!pragma layout smetana
+title Darija Translator - Use Case Diagram
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2A44
+}
+
+actor "User" as user
+actor "LLM\n(Gemini or Ollama)" as llm
+
+rectangle "Darija Translator" {
+  usecase "Translate the text selected\nin a web page\n(Chrome extension)" as selected
+  usecase "Translate a text to Darija" as translate
+  usecase "Read the translation aloud\n(Chrome extension, mobile app)" as read
+  usecase "Authenticate" as auth
+}
+
+user -- selected
+user -- translate
+selected --|> translate
+read .> translate : <<extend>>
+translate ..> auth : <<include>>
+translate -- llm
+@enduml

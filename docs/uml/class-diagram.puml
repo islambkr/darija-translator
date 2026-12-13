@@ -1,0 +1,140 @@
+@startuml class-diagram
+!pragma layout smetana
+set separator none
+title Darija Translator - Class Diagram
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2A44
+}
+skinparam package {
+  BackgroundColor #F4F6FB
+}
+hide <<script>> circle
+hide <<web page>> circle
+
+package "chrome-extension" {
+  class "background.js" as BackgroundJs <<script>>
+  class "sidepanel.js" as SidepanelJs <<script>> {
+    - lastRequest : number
+    + showTranslation()
+    + pasteSelection(selection : string)
+  }
+  class "translator.js" as TranslatorJs <<script>> {
+    + translate(text : string) : Promise<string>
+  }
+}
+
+package "mobile-client" {
+  class "App.js" as AppJs <<script>> {
+    + App()
+    + showTranslation()
+    + readAloud()
+  }
+  class "translator.js" as MobileTranslatorJs <<script>> {
+    + translate(text : string) : Promise<string>
+  }
+}
+
+package "php-client" {
+  class "index.php" as IndexPhp <<web page>>
+  class "TranslatorClient" as PhpClient {
+    - {static} URL : string
+    - username : string
+    - password : string
+    + translate(text : string) : string
+  }
+}
+
+package "python-client" {
+  class "main.py" as MainPy <<script>> {
+    + main()
+  }
+  class "TranslatorClient" as PyClient {
+    + {static} URL : str
+    + username : str
+    + password : str
+    + translate(text : str) : str
+  }
+  class TranslatorError
+}
+
+package "translator-rest-service" {
+  package "ma.project" {
+    class TranslatorResource <<@Path("translator")>> {
+      - {static} LOGGER : Logger
+      - llmService : LlmService
+      + translate(request : TranslationRequest) : Response
+      - error(status : Response.Status, message : String) : Response
+    }
+    class TranslationRequest {
+      - text : String
+      + getText() : String
+      + setText(text : String)
+    }
+    class TranslationResponse {
+      - translation : String
+      + getTranslation() : String
+      + setTranslation(translation : String)
+    }
+    class RestApiApplication <<@ApplicationPath("restapi")>>
+    class CorsFilter <<@Provider>> {
+      + filter(requestContext : ContainerRequestContext,
+      responseContext : ContainerResponseContext)
+    }
+  }
+
+  package "ma.project.llm" {
+    class LlmServiceFactory {
+      + {static} create() : LlmService
+    }
+    abstract class LlmService {
+      - {static} PROMPT : String
+      + translate(text : String) : String
+      # {abstract} ask(prompt : String) : String
+      # newClient() : Client
+    }
+    class GeminiService {
+      - {static} MODEL : String
+      - {static} URL : String
+      - apiKey : String
+      + GeminiService(apiKey : String)
+      # ask(prompt : String) : String
+    }
+    class OllamaService {
+      - {static} MODEL : String
+      - {static} URL : String
+      # ask(prompt : String) : String
+    }
+  }
+}
+
+class "jakarta.ws.rs.core.Application" as Application <<Jakarta REST>>
+interface "jakarta.ws.rs.container.ContainerResponseFilter" as ContainerResponseFilter <<Jakarta REST>>
+
+BackgroundJs ..> SidepanelJs : opens
+SidepanelJs ..> TranslatorJs : calls
+AppJs ..> MobileTranslatorJs : calls
+IndexPhp ..> PhpClient : uses
+MainPy ..> PyClient : uses
+PyClient ..> TranslatorError : raises
+
+TranslatorJs ..> TranslatorResource : HTTP POST
+MobileTranslatorJs ..> TranslatorResource : HTTP POST
+PhpClient ..> TranslatorResource : HTTP POST
+PyClient ..> TranslatorResource : HTTP POST
+
+TranslatorResource ..> TranslationRequest : receives
+TranslatorResource ..> TranslationResponse : returns
+TranslatorResource ..> LlmServiceFactory : calls
+TranslatorResource --> LlmService : llmService
+LlmServiceFactory .right.> LlmService : creates
+LlmService <|-right- GeminiService : "          "
+LlmService <|-- OllamaService
+
+Application <|-- RestApiApplication
+ContainerResponseFilter <|.. CorsFilter
+@enduml

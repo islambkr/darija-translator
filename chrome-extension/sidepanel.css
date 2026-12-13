@@ -1,0 +1,42 @@
+body {
+  font-family: Arial, sans-serif;
+  margin: 15px;
+}
+
+h2 {
+  margin-top: 0;
+  color: #00693e;
+}
+
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  font: inherit;
+}
+
+button {
+  margin-top: 10px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 5px;
+  background: #00693e;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+#result:not(:empty) {
+  margin-top: 20px;
+  padding: 12px;
+  border-radius: 5px;
+  background: #eef5f1;
+  font-size: 20px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+#message {
+  margin-top: 15px;
+  color: #b3261e;
+}

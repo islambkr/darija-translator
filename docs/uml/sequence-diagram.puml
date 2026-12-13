@@ -1,0 +1,48 @@
+@startuml sequence-diagram
+title Darija Translator - Sequence Diagram (translation of a text selected in a web page)
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+autonumber
+
+actor User
+box "Chrome extension" #F4F6FB
+participant "background.js" as background
+participant "sidepanel.js" as panel
+end box
+box "Server" #F4F6FB
+participant "WildFly" as wildfly
+participant ": TranslatorResource" as resource
+participant ": LlmService" as llm
+end box
+participant "LLM\n(Gemini or Ollama)" as model
+
+User -> background : selects a text, right-clicks on it\nand chooses "Translate to Darija"
+background -> background : copies the selected text
+background -> panel : opens the side panel
+panel -> panel : pastes the text
+panel -> wildfly : POST /restapi/translator/translate\nAuthorization: Basic ...\n{"text": "..."}
+
+alt wrong username or password
+  wildfly --> panel : 401 Unauthorized
+  panel --> User : displays an error message
+else user with the role "user"
+  wildfly -> resource : translate(request)
+  resource -> llm : translate(text)
+  llm -> model : HTTP POST (prompt + text)
+  alt the LLM answers
+    model --> llm : answer
+    llm --> resource : translation
+    resource --> panel : 200 OK\n{"translation": "..."}
+    panel --> User : displays the translation
+    opt read aloud
+      User -> panel : clicks on "Read aloud"
+      panel --> User : reads the translation (text-to-speech)
+    end
+  else the LLM is not available
+    model --> llm : error
+    llm --> resource : exception
+    resource --> panel : 502 Bad Gateway\n{"error": "..."}
+    panel --> User : displays an error message
+  end
+end
+@enduml
