@@ -8,6 +8,7 @@ actor User
 box "Chrome extension" #F4F6FB
 participant "background.js" as background
 participant "sidepanel.js" as panel
+participant "translator.js" as translator
 end box
 box "Server" #F4F6FB
 participant "WildFly" as wildfly
@@ -16,33 +17,39 @@ participant ": LlmService" as llm
 end box
 participant "LLM\n(Gemini or Ollama)" as model
 
-User -> background : selects a text, right-clicks on it\nand chooses "Translate to Darija"
+User -> background : selects a text, right-clicks on it\nand chooses 'Translate "..." to Darija'
 background -> background : copies the selected text
 background -> panel : opens the side panel
 panel -> panel : pastes the text
-panel -> wildfly : POST /restapi/translator/translate\nAuthorization: Basic ...\n{"text": "..."}
+panel -> translator : translate(text)
+translator -> wildfly : POST /translator-rest-service/restapi/translator/translate\nAuthorization: Basic ...\n{"text": "..."}
 
 alt wrong username or password
-  wildfly --> panel : 401 Unauthorized
-  panel --> User : displays an error message
-else user with the role "user"
+  wildfly --> translator : 401 Unauthorized
+  translator --> panel : Error: "Wrong username or password."
+  panel -> User : displays an error message
+else else
   wildfly -> resource : translate(request)
   resource -> llm : translate(text)
   llm -> model : HTTP POST (prompt + text)
   alt the LLM answers
     model --> llm : answer
     llm --> resource : translation
-    resource --> panel : 200 OK\n{"translation": "..."}
-    panel --> User : displays the translation
+    resource --> wildfly : Response (200, TranslationResponse)
+    wildfly --> translator : 200 OK\n{"translation": "..."}
+    translator --> panel : translation
+    panel -> User : displays the translation
     opt read aloud
       User -> panel : clicks on "Read aloud"
-      panel --> User : reads the translation (text-to-speech)
+      panel -> User : reads the translation (text-to-speech)
     end
-  else the LLM is not available
+  else the call to the LLM fails
     model --> llm : error
     llm --> resource : exception
-    resource --> panel : 502 Bad Gateway\n{"error": "..."}
-    panel --> User : displays an error message
+    resource --> wildfly : Response (502, error message)
+    wildfly --> translator : 502 Bad Gateway\n{"error": "..."}
+    translator --> panel : Error: the server's message
+    panel -> User : displays an error message
   end
 end
 @enduml

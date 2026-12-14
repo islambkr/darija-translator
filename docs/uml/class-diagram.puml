@@ -45,6 +45,7 @@ package "php-client" {
     - {static} URL : string
     - username : string
     - password : string
+    + TranslatorClient(username : string, password : string)
     + translate(text : string) : string
   }
 }
@@ -57,6 +58,7 @@ package "python-client" {
     + {static} URL : str
     + username : str
     + password : str
+    + TranslatorClient(username : str, password : str)
     + translate(text : str) : str
   }
   class TranslatorError
@@ -66,7 +68,6 @@ package "translator-rest-service" {
   package "ma.project" {
     class TranslatorResource <<@Path("translator")>> {
       - {static} LOGGER : Logger
-      - llmService : LlmService
       + translate(request : TranslationRequest) : Response
       - error(status : Response.Status, message : String) : Response
     }
@@ -77,6 +78,7 @@ package "translator-rest-service" {
     }
     class TranslationResponse {
       - translation : String
+      + TranslationResponse(translation : String)
       + getTranslation() : String
       + setTranslation(translation : String)
     }
@@ -125,6 +127,8 @@ AppJs ..> MobileTranslatorJs : calls
 IndexPhp ..> PhpClient : uses
 MainPy ..> PyClient : uses
 PyClient ..> TranslatorError : raises
+class "Exception" as PyException <<Python>>
+TranslatorError --|> PyException
 
 TranslatorJs ..> TranslatorResource : HTTP POST
 MobileTranslatorJs ..> TranslatorResource : HTTP POST
@@ -132,12 +136,13 @@ PhpClient ..> TranslatorResource : HTTP POST
 PyClient ..> TranslatorResource : HTTP POST
 
 TranslatorResource ..> TranslationRequest : receives
-TranslatorResource ..> TranslationResponse : returns
+TranslatorResource ..> TranslationResponse : <<create>>
 TranslatorResource ..> LlmServiceFactory : calls
-TranslatorResource --> LlmService : llmService
-LlmServiceFactory .right.> LlmService : creates
+TranslatorResource --> "\n\n- llmService 1" LlmService
 LlmService <|-right- GeminiService : "          "
 LlmService <|-- OllamaService
+LlmServiceFactory ..> GeminiService : <<create>>
+LlmServiceFactory ..> OllamaService : <<create>>
 
 Application <|-- RestApiApplication
 ContainerResponseFilter <|.. CorsFilter

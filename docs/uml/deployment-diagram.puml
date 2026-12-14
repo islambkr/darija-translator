@@ -41,12 +41,21 @@ node "Server machine\n<<device>>" as server {
   }
 }
 
-node "Google Cloud\n<<device>>" as google {
-  component "Gemini API (LLM)" as gemini
+node "Google Cloud server\n<<device>>" as google {
+  node "Gemini API\n<<execution environment>>" as geminiApi {
+    artifact "gemini-3.5-flash-lite (LLM)" as gemini
+  }
 }
 
-pc -- war : <<HTTP>>\nbasic authentication
-phone -- war : <<HTTP>>\nbasic authentication
-war -- gemma : <<HTTP>>
-war -- gemini : <<HTTPS>>
+pc -- wildfly : <<HTTP>>\nbasic authentication
+phone -- wildfly : <<HTTP>>\nbasic authentication
+wildfly -- ollama : <<HTTP>>\n{only if GEMINI_API_KEY is not set}
+wildfly -- geminiApi : <<HTTPS>>\n{only if GEMINI_API_KEY is set}
+
+note right of pc
+  In this setup, the client computer is also the server machine:
+  the Chrome extension, the PHP client and the Python client
+  call http://localhost:8080. Only the mobile app goes
+  over the network (Wi-Fi) to reach the server.
+end note
 @enduml
